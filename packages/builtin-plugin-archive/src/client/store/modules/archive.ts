@@ -9,6 +9,7 @@ export const archive = defineStore({
     workspaceId: 'all',
     loading: false,
     pending: false,
+    deleteTarget: null,
     error: '',
     suppressedSessionIds: [],
     titleById: {},

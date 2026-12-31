@@ -51,8 +51,17 @@ export function unarchiveSession(input: { sessionId: string, resync?: Resync }):
   return runMutation({ mutate: () => postSessionArchiveRestore({ sessionId: input.sessionId }), resync: input.resync, sessionIds: [input.sessionId] })
 }
 
-export function deleteSession(input: { sessionId: string, resync?: Resync }): Promise<ActionOutcome> {
-  return runMutation({ mutate: () => deleteSessionArchive({ sessionId: input.sessionId }), resync: input.resync, sessionIds: [input.sessionId] })
+export function deleteSession(input: { sessionId: string, archiveFirst?: () => Promise<void>, resync?: Resync }): Promise<ActionOutcome> {
+  return runMutation({
+    async mutate() {
+      await input.archiveFirst?.()
+      const result = await deleteSessionArchive({ sessionId: input.sessionId })
+      if (!result.ok)
+        throw new Error(result.error)
+    },
+    resync: input.resync,
+    sessionIds: [input.sessionId],
+  })
 }
 
 export function deleteWorkspaceSessions(input: { sessionIds: readonly string[], resync?: Resync }): Promise<ActionOutcome> {

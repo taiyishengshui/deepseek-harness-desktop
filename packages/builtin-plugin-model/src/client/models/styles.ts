@@ -413,6 +413,27 @@ const MODELS_CSS = `.zGbnIq_section {
   padding-top: 12px;
 }
 
+.zGbnIq_retryPolicy {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 0.5px solid var(--dsw-alias-border-l2);
+}
+
+.zGbnIq_retryPolicyTitle {
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.zGbnIq_retryCheckbox {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
 .zGbnIq_fold {
   display: flex;
   flex-direction: column;

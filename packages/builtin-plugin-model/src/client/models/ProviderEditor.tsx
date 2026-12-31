@@ -21,6 +21,7 @@ import { FoldSection } from './FoldSection.tsx'
 import { ModelListEditor } from './ModelListEditor.tsx'
 import { protocolLabel } from './protocol-label.ts'
 import { parseRequestHeaders, requestHeaderFailure, requestHeadersRecord, requestHeadersText } from './requestHeaders.ts'
+import { RetryPolicyFields } from './RetryPolicyFields.tsx'
 import { deriveKeyRef, protocolChoices } from './store.ts'
 import { modelStyles as styles } from './styles.ts'
 import { useInvalidFocus } from './useInvalidFocus.ts'
@@ -126,6 +127,7 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
   // 拒绝保存的次数：每次拒绝后聚焦第一个无效字段，并展开其所在的折叠块
   const [refusedAttempt, setRefusedAttempt] = useState(0)
   const [customizedOpen, setCustomizedOpen] = useState(false)
+  const [retryValid, setRetryValid] = useState(true)
   const cardRef = useInvalidFocus(refusedAttempt)
 
   const [committedOriginal, setCommittedOriginal] = useState<unknown>(
@@ -183,6 +185,7 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
 
   const modelFailure = validateDeepSeekModels(schema.getPath(draft, ['models']))
   const keyFailure = apiKeyFailure(keyDraft)
+  const retryPolicy = draft.retryPolicy
 
   const headers = parseRequestHeaders(headersDraft)
   const headerFailure = requestHeaderFailure(headers)
@@ -297,8 +300,8 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
   const keyLocked = keyState?.writable === false
 
   const submit = (): void => {
-    if (props.credentialOnly !== true && (modelFailure !== undefined || headerFailure !== undefined)) {
-      if (headerFailure !== undefined)
+    if (props.credentialOnly !== true && (modelFailure !== undefined || headerFailure !== undefined || !retryValid)) {
+      if (headerFailure !== undefined || !retryValid)
         setCustomizedOpen(true)
       setRefusedAttempt(refusedAttempt + 1)
       return
@@ -490,6 +493,19 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
                     <span className={styles.advancedHint}>{t('requestHeadersProbeHint')}</span>
                     {headerFailure === undefined ? null : <p id={headerHintId} className={styles.error}>{t(headerFailure)}</p>}
                   </div>
+
+                  <RetryPolicyFields
+                    value={retryPolicy}
+                    disabled={disabled}
+                    t={t}
+                    onChange={(next) => {
+                      setDraft(current => next === undefined
+                        ? schema.deletePath(current, ['retryPolicy'])
+                        : schema.setPath(current, ['retryPolicy'], next))
+                      setFailure(undefined)
+                    }}
+                    onValidityChange={setRetryValid}
+                  />
                 </FoldSection>
               </>
             )}

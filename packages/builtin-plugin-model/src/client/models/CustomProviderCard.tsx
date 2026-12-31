@@ -11,6 +11,7 @@ import { EditorFooter } from './EditorFooter.tsx'
 import { ModelListEditor } from './ModelListEditor.tsx'
 import { protocolLabel } from './protocol-label.ts'
 import { parseRequestHeaders, requestHeaderFailure, requestHeadersRecord } from './requestHeaders.ts'
+import { RetryPolicyFields } from './RetryPolicyFields.tsx'
 import { deriveKeyRef } from './store.ts'
 import { modelStyles as styles } from './styles.ts'
 import { useInvalidFocus } from './useInvalidFocus.ts'
@@ -50,6 +51,8 @@ export function CustomProviderCard(props: CustomProviderCardProps): ReactNode {
   const [protocol, setProtocol] = useState(protocols[0] ?? '')
   const [keyDraft, setKeyDraft] = useState('')
   const [headersDraft, setHeadersDraft] = useState('')
+  const [retryPolicy, setRetryPolicy] = useState<Record<string, unknown> | undefined>(undefined)
+  const [retryValid, setRetryValid] = useState(true)
   const [models, setModels] = useState<readonly ModelDraft[]>([])
   const [busy, setBusy] = useState(false)
   const [listBusy, setListBusy] = useState(false)
@@ -82,13 +85,13 @@ export function CustomProviderCard(props: CustomProviderCardProps): ReactNode {
   const keyValue = keyDraft.trim()
   const ready = route.length > 0 && !routeInvalid && !routeTaken
     && normalizedBaseURL.length > 0 && !baseUrlInvalid && models.length > 0 && modelFailure === undefined
-    && keyFailure === undefined && headerFailure === undefined
+    && keyFailure === undefined && headerFailure === undefined && retryValid
 
   const hint = failure !== undefined || ready
 
     || refusedAttempt > 0
 
-    || keyFailure !== undefined || headerFailure !== undefined
+    || keyFailure !== undefined || headerFailure !== undefined || !retryValid
 
     || route.length === 0 || routeInvalid || routeTaken || baseUrlInvalid
     ? undefined
@@ -107,6 +110,7 @@ export function CustomProviderCard(props: CustomProviderCardProps): ReactNode {
 
         ...storesKey ? { apiKeyEnv: keyRef } : {},
         ...headers.length === 0 ? {} : { headers: requestHeadersRecord(headers) },
+        ...retryPolicy === undefined ? {} : { retryPolicy },
         api: protocol,
         baseURL: normalizedBaseURL,
         models: models.map(model => ({ ...model })),
@@ -253,6 +257,15 @@ export function CustomProviderCard(props: CustomProviderCardProps): ReactNode {
           {headerFailure === undefined ? null : <p id="custom-header-failure" className={styles.error}>{t(headerFailure)}</p>}
         </div>
       </details>
+      <RetryPolicyFields
+        value={retryPolicy}
+        disabled={profileDisabled}
+        t={t}
+        onChange={(next) => {
+          setRetryPolicy(next)
+        }}
+        onValidityChange={setRetryValid}
+      />
       <ModelListEditor
         models={models}
         onChange={setModels}

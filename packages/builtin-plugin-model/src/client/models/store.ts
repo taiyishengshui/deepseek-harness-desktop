@@ -16,6 +16,8 @@ export const PI_AI_ADAPTER_NS = 'llm-pi-ai'
 
 export const PI_AI_PROFILE_PATH: readonly string[] = ['providers', '\u0000probe']
 
+const HIDDEN_PROVIDERS: ReadonlySet<string> = new Set(['deepseek-official'])
+
 export interface ProviderDirectoryEntry {
   readonly provider: string
   readonly displayName: string
@@ -30,9 +32,11 @@ export function joinProviderDirectory(
   registered: readonly LlmProviderInfo[],
   directory: readonly LlmConfigurableProvider[],
 ): ProviderDirectoryEntry[] {
-  const active = new Set(registered.map(provider => provider.id))
-  const declared = new Set(directory.map(entry => entry.provider))
-  const rows: ProviderDirectoryEntry[] = directory.map(entry => ({
+  const visibleRegistered = registered.filter(provider => !HIDDEN_PROVIDERS.has(provider.id))
+  const visibleDirectory = directory.filter(entry => !HIDDEN_PROVIDERS.has(entry.provider))
+  const active = new Set(visibleRegistered.map(provider => provider.id))
+  const declared = new Set(visibleDirectory.map(entry => entry.provider))
+  const rows: ProviderDirectoryEntry[] = visibleDirectory.map(entry => ({
     provider: entry.provider,
     displayName: entry.displayName,
     settingsNs: entry.settingsNs,
@@ -41,7 +45,7 @@ export function joinProviderDirectory(
     ...entry.declared === undefined ? {} : { declared: entry.declared },
     ...entry.error === undefined ? {} : { error: entry.error },
   }))
-  for (const provider of registered) {
+  for (const provider of visibleRegistered) {
     if (declared.has(provider.id))
       continue
     rows.push({
